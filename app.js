@@ -79,7 +79,11 @@ function setUser(sessionUser) {
 }
 
 async function initAuth() {
-  openAuth('Checking your account…');
+  openAuth('Connecting securely to your account…');
+  // Keep the submit button clickable while configuration is loading; the form
+  // handler explains clearly if Supabase has not finished initializing yet.
+  $('#authSubmit').disabled = false;
+  $('#authSubmit').textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
   try {
     const response = await fetch('/api/config', { headers: { Accept: 'application/json' } });
     const raw = await response.text();
@@ -99,10 +103,12 @@ async function initAuth() {
     setUser(data.session?.user || null);
     supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user || null));
     $('#authSubmit').disabled = false;
+    $('#authSubmit').textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
   } catch (error) {
     console.error('AuraTune authentication initialization:', error);
     $('#authSubmit').disabled = false;
-    openAuth(error.message || 'Could not connect to authentication.');
+    $('#authSubmit').textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
+    openAuth('Authentication setup needs attention.');
     setAuthMessage(error.message || 'Could not connect to authentication.', true);
   }
 }
@@ -161,8 +167,9 @@ async function search(term) {
   $('#searchResults').innerHTML = '<p class="muted">Searching the music catalog…</p>';
   try {
     const response = await fetch(`/api/search?q=${encodeURIComponent(term)}`, {
+      method: 'GET',
       headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(12000)
+      cache: 'no-store'
     });
     const raw = await response.text();
     let data;
@@ -173,12 +180,12 @@ async function search(term) {
     results = Array.isArray(data.results) ? data.results : [];
     showResults(results, term);
   } catch (error) {
-    if (requestId !== searchRequest || error.name === 'AbortError') return;
+    if (requestId !== searchRequest) return;
     $('#resultsTitle').textContent = 'Search unavailable';
     $('#searchResults').replaceChildren();
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = error.name === 'TimeoutError' ? 'The search took too long. Please try again.' : (error.message || 'Search is temporarily unavailable.');
+    p.textContent = error.message || 'Search is temporarily unavailable. Please try again.';
     $('#searchResults').append(p);
   }
 }
@@ -420,9 +427,17 @@ $('#switchAuth').addEventListener('click', () => {
 });
 $('#authForm').addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!supabase) { setAuthMessage('Authentication is not connected. Check your Supabase environment variables in Vercel.', true); return; }
+  event.stopPropagation();
   const email = $('#authEmail').value.trim();
   const password = $('#authPassword').value;
+  if (!email || !password) {
+    setAuthMessage('Enter your email and password to continue.', true);
+    return;
+  }
+  if (!supabase) {
+    setAuthMessage('AuraTune is still connecting, or Supabase is not configured. Wait a moment and try again; if this continues, check SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.', true);
+    return;
+  }
   const button = $('#authSubmit');
   authBusy = true;
   button.disabled = true;
@@ -430,22 +445,33 @@ $('#authForm').addEventListener('submit', async (event) => {
   setAuthMessage('');
   try {
     const result = authMode === 'signup'
-      ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
+      ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/` } })
       : await supabase.auth.signInWithPassword({ email, password });
     if (result.error) throw result.error;
-    if (authMode === 'signup' && !result.data.session) {
-      setAuthMessage('Account created. Check your email, confirm your address, then return here and sign in.');
-    } else {
-      setUser(result.data.user || result.data.session?.user);
+    const signedInUser = result.data?.user || result.data?.session?.user || null;
+    if (authMode === 'signup' && !result.data?.session) {
+      setAuthMessage('Account created. Check your email, confirm your address, then return and choose Sign in.');
+    } else if (signedInUser) {
+      setUser(signedInUser);
       setAuthMessage('You are signed in.');
       toast('Welcome to AuraTune.');
+    } else {
+      setAuthMessage('The request completed, but no active session was returned. Check your email confirmation settings.', true);
     }
   } catch (error) {
-    setAuthMessage(error.message || 'Authentication failed.', true);
+    setAuthMessage(error.message || 'Authentication failed. Please try again.', true);
   } finally {
     authBusy = false;
     button.disabled = false;
     button.textContent = authMode === 'signup' ? 'Create account' : 'Sign in';
+  }
+});
+
+// Keep the initial auth gate visible until Supabase has confirmed a session.
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !user) {
+    event.preventDefault();
+    openAuth('Please sign in or create an account to use AuraTune.');
   }
 });
 

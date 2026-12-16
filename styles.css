@@ -58,3 +58,9 @@ button:disabled{opacity:.42;cursor:not-allowed;transform:none!important}
   .top-search{width:52vw}
   .player{padding-left:9px;padding-right:9px}
 }
+
+/* Explicitly preserve click/tap interaction for controls and auth dialog. */
+button, .modal-backdrop, .auth-modal, .auth-modal *{pointer-events:auto}
+button{touch-action:manipulation; -webkit-tap-highlight-color:transparent}
+.modal-backdrop{z-index:1000}
+.auth-modal{position:relative;z-index:1001}
