@@ -1,47 +1,30 @@
-# AuraTune — Vercel + Supabase + Spotify
+# AuraTune — responsive web app
 
-A dark music discovery website based on the supplied AuraTune UI prototype. This package adds Supabase email/password authentication and a server-side Spotify catalog search endpoint.
+This version addresses the visible layout overflow, safer search response parsing, account-gated playback, and playable track previews.
 
-## 1. Configure Vercel environment variables
+## What works
+- Responsive layout for desktop, tablet and mobile.
+- Music search through Apple's public iTunes Search API via `/api/search`.
+- Track artwork, artist/title and playable preview when the catalog provides a `previewUrl` (usually a short sample, not the full song).
+- Sign up/sign in with Supabase Auth. Listening is gated until a user is signed in.
+- Player controls, seeking and volume for available previews.
+- Vercel functions use the default Node runtime. `vercel.json` intentionally contains no explicit runtime declaration.
 
-In Vercel → Project → Settings → Environment Variables, add:
+## Deploy to Vercel
+1. Upload/replace the project files in your GitHub repository.
+2. In Vercel → Project → Settings → Environment Variables, add:
+   - `SUPABASE_URL` — your Supabase project URL.
+   - `SUPABASE_PUBLISHABLE_KEY` — your Supabase publishable/anon key.
+3. In Supabase → Authentication → URL Configuration, set the Site URL to your Vercel domain and add that domain to the allowed redirect URLs.
+4. Redeploy from Vercel.
 
-- `SUPABASE_URL` — your Supabase project URL
-- `SUPABASE_PUBLISHABLE_KEY` — your `sb_publishable_...` key
-- `SPOTIFY_CLIENT_ID` — Spotify app Client ID
-- `SPOTIFY_CLIENT_SECRET` — Spotify app Client Secret (server only)
+The site can still search without Supabase configured, but sign-in and the playback gate require the two Supabase variables.
 
-Do not add Supabase Secret/service-role keys to the browser. Do not commit `.env` files. The Spotify Client Secret is used only by `/api/spotify-search`.
+## Local development
+Install the Vercel CLI, then run `vercel dev` from this folder. Create `.env.local` with the two Supabase values above.
 
-For local development, copy `.env.example` to `.env` and fill it with your own values. Install Vercel CLI (`npm i -g vercel`) and run `vercel dev`.
+## Playback and catalog notes
+This version uses iTunes song search because its catalog response can include a preview audio URL. Previews are short samples and are not full-song streaming. Some tracks have no preview; the interface reports that rather than pretending playback started. Spotify's catalog/search API does not itself grant full-track playback, so this build does not claim to stream full Spotify tracks.
 
-## 2. Configure Supabase
-
-1. Open Supabase → SQL Editor.
-2. Run `sql/schema.sql`.
-3. In Authentication → URL Configuration, set your deployed Vercel URL as Site URL and add it to Redirect URLs.
-4. Email/password auth is used by the sign-in dialog.
-
-The schema creates profiles, playlists, playlist tracks, liked songs, listening history and settings with row-level security. The current UI integration wires sign-up/sign-in/sign-out; persistent CRUD for playlists and likes can be added against these tables next.
-
-## 3. Configure Spotify
-
-1. Create an app in https://developer.spotify.com/dashboard.
-2. Add the Client ID and Client Secret as Vercel environment variables.
-3. The `/api/spotify-search?q=...` serverless function searches Spotify's track catalog using the Client Credentials flow.
-
-Spotify search results link to Spotify. This does **not** provide unrestricted full-track playback. Use Spotify's approved playback/embed options and comply with the current Spotify Developer Terms and app-mode restrictions. Do not download or proxy Spotify audio.
-
-## 4. Deploy
-
-1. Push this folder to a GitHub repository.
-2. Import the repository in https://vercel.com/new.
-3. Add the environment variables above.
-4. Deploy. Vercel serves `index.html`, CSS and JavaScript and deploys the `/api` functions.
-
-## Notes
-
-- Never put `sb_secret_...`, service-role keys, or Spotify Client Secret in frontend JavaScript.
-- Rotate any secret that has been pasted into a chat, source file, screenshot or public repository.
-- Spotify API access, rate limits and available endpoints depend on Spotify's current developer policies and app eligibility.
-- The included audio player still supports local audio imports. Spotify search is a catalog search, not a full-track streaming bypass.
+## Security
+Never put a Supabase `service_role`/secret key or Spotify client secret in browser code or public environment variables. If a secret key was previously pasted into a chat or committed to a public repository, rotate it in the provider dashboard.
