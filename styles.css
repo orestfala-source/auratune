@@ -18,3 +18,43 @@ button{max-width:100%;}
 .search-form,.top-search,.result-card,.player,.main-area,.right-panel{min-width:0}
 @media(max-width:1120px){.app-shell{grid-template-columns:185px minmax(0,1fr)}.right-panel{grid-column:2;grid-row:2}.main-area{grid-column:2;grid-row:1}}
 @media(max-width:700px){.page-search-inline{width:100%}.page-search-inline button{padding:0 12px}.right-panel{overflow:visible}.player{overflow:hidden}.track-meta{max-width:42vw}}
+
+/* Final stability and responsive interaction fixes */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+.app-shell,.sidebar,.main-area,.content,.right-panel,.player,.now-playing,.player-center,.player-extra{min-width:0}
+button:disabled{opacity:.42;cursor:not-allowed;transform:none!important}
+.result-play:disabled{border-color:#393440;background:#19171d;color:#777}
+.search-form button{flex:0 0 30px;min-width:30px;min-height:32px;border-radius:8px}
+.top-search{min-width:0}
+.page-search-inline input{max-width:100%}
+.library-list,.search-results{width:100%;min-width:0}
+.auth-modal{width:min(420px,calc(100vw - 28px));}
+@media(max-width:1120px){
+  .app-shell{grid-template-columns:185px minmax(0,1fr)}
+  .right-panel{width:100%;grid-column:2;grid-row:2}
+  .main-area{grid-column:2;grid-row:1}
+  .sidebar{grid-column:1;grid-row:1 / span 2}
+  .player{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(80px,.6fr)}
+}
+@media(max-width:700px){
+  .app-shell{display:block;min-height:calc(100vh - 116px)}
+  .sidebar{width:100%;max-width:100%;overflow:hidden}
+  .main-nav{min-width:0;max-width:58vw;scrollbar-width:none}
+  .main-nav::-webkit-scrollbar{display:none}
+  .topbar{max-width:100%;overflow:hidden}
+  .top-actions{flex:1;justify-content:flex-end}
+  .top-search{width:min(58vw,270px)}
+  .right-panel{width:100%;border-left:0;border-top:1px solid var(--line)}
+  .player{grid-template-columns:minmax(0,1fr) auto;}
+  .player-center{min-width:0}
+  .timeline input{min-width:0}
+  .auth-modal{padding:22px;max-height:calc(100dvh - 28px);overflow-y:auto}
+}
+@media(max-width:390px){
+  .brand{gap:7px}
+  .brand b{font-size:13px}
+  .main-nav{max-width:54vw}
+  .nav-item{padding:8px 7px}
+  .top-search{width:52vw}
+  .player{padding-left:9px;padding-right:9px}
+}
